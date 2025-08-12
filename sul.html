@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Região Sul do Brasil — Interativo</title>
+  <style>
+    :root{
+      --navy-1: #001f3f; /* azul-marinho escuro */
+      --navy-2: #003366; /* azul médio */
+      --white: #ffffff;
+      --muted: #e6f0fa;
+      --glass: rgba(255,255,255,0.06);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: linear-gradient(180deg,var(--navy-1),#01213a 60%);
+      color:var(--navy-1);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      min-height:100vh;
+      padding-bottom:80px;
+    }
+
+    header{
+      position:sticky;top:0;z-index:60;
+      background:linear-gradient(90deg,var(--navy-1),var(--navy-2));
+      color:var(--white);
+      padding:18px 28px;
+      display:flex;align-items:center;justify-content:space-between;
+      box-shadow:0 6px 20px rgba(0,0,0,0.35);
+    }
+    header h1{margin:0;font-size:20px;letter-spacing:0.6px}
+    header nav{display:flex;gap:12px}
+    header a{color:rgba(255,255,255,0.92);text-decoration:none;padding:8px 12px;border-radius:8px;font-weight:600}
+    header a:hover{background:rgba(255,255,255,0.06)}
+
+    main{max-width:1100px;margin:28px auto;padding:0 18px}
+
+    .hero{
+      background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+      border-radius:14px;padding:28px;display:flex;gap:20px;align-items:center;overflow:hidden;
+      box-shadow:0 8px 30px rgba(0,0,0,0.35);
+    }
+    .hero .left{flex:1}
+    .hero h2{color:var(--white);margin:0;font-size:28px}
+    .hero p{color:rgba(255,255,255,0.85);margin-top:8px;line-height:1.45}
+    .hero .badge{display:inline-block;margin-top:12px;background:var(--white);color:var(--navy-1);padding:8px 12px;border-radius:999px;font-weight:700}
+    .hero img{width:320px;border-radius:10px;box-shadow:0 12px 30px rgba(0,0,0,0.5);transform:rotate(-3deg)}
+
+    section.card{background:var(--white);margin-top:22px;border-radius:12px;padding:22px;box-shadow:0 10px 30px rgba(1,20,40,0.25);transition:transform .7s cubic-bezier(.2,.9,.2,1),opacity .8s;opacity:0;transform:translateY(30px)}
+    section.card.show{opacity:1;transform:none}
+    section.card h3{margin:0;color:var(--navy-1)}
+    section.card p{color:#163247}
+
+    /* culinaria grid */
+    .cul-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-top:14px}
+    .cul-item{background:linear-gradient(180deg,var(--muted),#fff);padding:14px;border-radius:10px;position:relative;overflow:hidden;cursor:pointer}
+    .cul-item img{width:100%;height:150px;object-fit:cover;border-radius:8px}
+    .cul-item h4{margin:10px 0 6px}
+    .cul-item .history{font-size:13px;color:#123344;line-height:1.45}
+    .cul-item .more{position:absolute;right:12px;bottom:12px;background:var(--navy-2);color:white;padding:8px 10px;border-radius:8px;font-weight:600}
+
+    /* cultura list */
+    .states{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
+    .state{flex:1 1 220px;background:linear-gradient(180deg,#fff,var(--muted));padding:12px;border-radius:10px;cursor:default}
+    .state h4{margin:0 0 8px}
+    .state .dance{font-weight:700;color:var(--navy-1)}
+    .legends{margin-top:12px}
+
+    /* clima */
+    .clima-grid{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
+    .clima-card{flex:1 1 300px;padding:14px;background:linear-gradient(180deg,#fff,var(--muted));border-radius:10px}
+
+    /* legenda modal e efeito sombrio */
+    .overlay{position:fixed;inset:0;background:rgba(0,0,10,0.6);display:none;align-items:center;justify-content:center;z-index:120}
+    .overlay.show{display:flex}
+    .modal{width:90%;max-width:760px;background:linear-gradient(180deg,#021029,#021933);color:rgba(255,255,255,0.98);padding:28px;border-radius:12px;position:relative;box-shadow:0 20px 60px rgba(0,0,0,0.7)}
+    .modal h3{margin-top:0}
+    .modal p{color:rgba(255,255,255,0.92);line-height:1.6}
+    .modal .close{position:absolute;right:12px;top:12px;background:transparent;color:rgba(255,255,255,0.9);border:2px solid rgba(255,255,255,0.12);padding:6px 8px;border-radius:8px;cursor:pointer}
+
+    /* fantasmas */
+    .ghost{position:absolute;width:60px;height:60px;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,0.95),rgba(255,255,255,0.7));opacity:0.9;filter:blur(0.6px);pointer-events:none}
+    .ghost::after{content:'';position:absolute;left:8px;bottom:-10px;width:44px;height:18px;background:linear-gradient(180deg,transparent,rgba(255,255,255,0.6));border-radius:50%}
+    @keyframes floaty{0%{transform:translateY(0) translateX(0) rotate(0)}50%{transform:translateY(-40px) translateX(40px) rotate(8deg)}100%{transform:translateY(0) translateX(0) rotate(-4deg)}}
+
+    /* snow (subtle) */
+    .snowflake{position:fixed;top:-50px;color:#fff;font-size:16px;pointer-events:none;opacity:0.95;text-shadow:0 2px 6px rgba(0,0,0,0.5);z-index:80}
+
+    /* footer */
+    footer{max-width:1100px;margin:28px auto;color:rgba(255,255,255,0.85);text-align:center}
+
+    /* responsiveness */
+    @media (max-width:720px){
+      .hero{flex-direction:column-reverse;text-align:center}
+      .hero img{width:260px}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Região Sul — Interativo</h1>
+    <nav>
+      <a href="#economia">Economia</a>
+      <a href="#culinaria">Culinária</a>
+      <a href="#cultura">Cultura</a>
+      <a href="#clima">Clima</a>
+      <a href="#lendas">Lendas</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" style="--accent:var(--navy-2)">
+      <div class="left">
+        <h2>Conheça a Região Sul do Brasil</h2>
+        <p>Economia, cultura, culinária e clima — com interações pensadas para facilitar o aprendizado. Clique nas lendas para uma experiência sombria.</p>
+        <div class="badge">Tema: Azul-marinho & Branco</div>
+      </div>
+      <img src="mapa sul.jpeg" alt="Mapa Região Sul">
+    </section>
+
+    <!-- Economia -->
+    <section id="economia" class="card">
+      <h3>1. Economia da Região Sul</h3>
+      <p>A economia sulista é uma das mais desenvolvidas do Brasil e se destaca pela diversidade de atividades:</p>
+      <ul>
+        <li><strong>Agricultura:</strong> soja, milho, trigo, fumo, arroz e maçã. Viticultura em destaque no RS.</li>
+        <li><strong>Pecuária:</strong> bovinos, suínos e aves com forte presença nas exportações.</li>
+        <li><strong>Indústria:</strong> metalúrgico, têxtil, automotivo e alimentício.</li>
+        <li><strong>Turismo e Serviços:</strong> serras, praias e cidades com forte setor de serviços.</li>
+      </ul>
+    </section>
+
+    <!-- Culinária -->
+    <section id="culinaria" class="card">
+      <h3>2. Culinária da Região Sul — com contexto histórico</h3>
+      <div class="cul-grid">
+        <div class="cul-item" data-title="Churrasco Gaúcho" data-text="O churrasco veio das práticas rurais dos pampas e das estâncias. Os tropeiros e peões assavam carne na brasa em reuniões de trabalho e festividades. Tornou-se símbolo de identidade gaúcha, ligado ao tradicionalismo e à sociabilidade do chimarrão.">
+          <img src="churrasco.jpeg" alt="Churrasco">
+          <h4>Churrasco Gaúcho</h4>
+          <div class="history">Símbolo do RS — carne na brasa acompanhada de chimarrão.</div>
+          <div class="more">Ver história</div>
+        </div>
+
+        <div class="cul-item" data-title="Galeto al Primo Canto" data-text="O galeto tem origem na colonização italiana: pequenas aves assadas rapidamente, servidas em tavernas familiares. Tornou-se popular em restaurantes de influência ítalo-brasileira, especialmente no litoral e no planalto, como forma de celebrar receitas caseiras adaptadas ao Brasil.">
+          <img src="galeto.jpeg" alt="Galeto">
+          <h4>Galeto al Primo Canto</h4>
+          <div class="history">Prato da colonização italiana, muito apreciado em encontros familiares.</div>
+          <div class="more">Ver história</div>
+        </div>
+
+        <div class="cul-item" data-title="Chimarrão" data-text="O chimarrão deriva dos povos indígenas guaranis, que consumiam a erva-mate. Com a colonização e o desenvolvimento das estâncias, a bebida foi incorporada à rotina social do Sul, assumindo papel central em encontros, hospitalidade e rituais de amizade entre os gaúchos.">
+          <img src="chimarrão.jpeg" alt="Chimarrão">
+          <h4>Chimarrão</h4>
+          <div class="history">Bebida tradicional feita com erva-mate — símbolo de hospitalidade.</div>
+          <div class="more">Ver história</div>
+        </div>
+
+        <div class="cul-item" data-title="Barreado" data-text="O barreado é típico do litoral do Paraná. Originou-se como prato de longa cocção, reunindo carne e temperos em panelas de barro: ideal para festas e jornadas longas, era consumido pelas comunidades litorâneas que precisavam de refeições nutritivas e duradouras.">
+          <img src="barreado.jpeg" alt="Barreado">
+          <h4>Barreado</h4>
+          <div class="history">Carne cozida lentamente em panela de barro — tradição do litoral paranaense.</div>
+          <div class="more">Ver história</div>
+        </div>
+
+        <div class="cul-item" data-title="Pinhão" data-text="O pinhão é a semente da araucária, alimento tradicional das populações indígenas e colonos. Tornou-se símbolo cultural do inverno nas áreas serranas, consumido cozido ou assado, e presente em festas típicas e receitas familiares.">
+          <img src="pinhão.jpeg" alt="Pinhão">
+          <h4>Pinhão</h4>
+          <div class="history">Semente típica do inverno — presente em celebrações e culinária regional.</div>
+          <div class="more">Ver história</div>
+        </div>
+
+        <div class="cul-item" data-title="Cuca" data-text="A cuca tem origem alemã, um bolo rústico com cobertura de farofa doce. Imigrantes alemães introduziram receitas de pães e bolos que foram adaptadas com ingredientes locais, formando o repertório doce da culinária do Sul.">
+          <img src="cuca.jpeg" alt="Cuca">
+          <h4>Cuca</h4>
+          <div class="history">Bolo de origem alemã com cobertura de farofa doce — herança dos imigrantes.</div>
+          <div class="more">Ver história</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cultura -->
+    <section id="cultura" class="card">
+      <h3>3. Cultura da Região Sul</h3>
+      <p>Influências alemãs, italianas, polonesas, ucranianas e portuguesas marcam a cultura. Abaixo, dança típica e uma lenda de cada estado.</p>
+
+      <div class="states">
+        <div class="state">
+          <h4>Rio Grande do Sul</h4>
+          <div class="dance">Dança típica: Chula e Vanerão</div>
+          <p style="margin:8px 0 0">A chula e o vanerão são expressões do tradicionalismo gaúcho — presentes em fandangos e festivais.</p>
+          <div class="legends">
+            <strong>Lenda:</strong>
+            <div><button class="open-legend" data-legend="lenda-anhant">O Anhant — Espírito do Pampa</button></div>
+          </div>
+        </div>
+
+        <div class="state">
+          <h4>Santa Catarina</h4>
+          <div class="dance">Dança típica: Fandango e Tradicionalista</div>
+          <p style="margin:8px 0 0">Fandango aparece em festas costeiras, com violas e cantorias que acompanham danças coletivas.</p>
+          <div class="legends">
+            <strong>Lenda:</strong>
+            <div><button class="open-legend" data-legend="lenda-urub">A Noiva de Urubici</button></div>
+          </div>
+        </div>
+
+        <div class="state">
+          <h4>Paraná</h4>
+          <div class="dance">Dança típica: Cateretê e Cururu</div>
+          <p style="margin:8px 0 0">Cateretê e Cururu têm influências indígenas e sertanejas, com batuques e coreografias de roda.</p>
+          <div class="legends">
+            <strong>Lenda:</strong>
+            <div><button class="open-legend" data-legend="lenda-boto">O Boto do Iguaçu</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Clima -->
+    <section id="clima" class="card">
+      <h3>4. Clima da Região Sul</h3>
+      <p>Predominantemente subtropical — verões amenos e invernos frios. A região registra as menores médias anuais de temperatura do Brasil e é a única onde a neve ocorre com certa regularidade em locais serranos.</p>
+      <div class="clima-grid">
+        <div class="clima-card">
+          <h4>Neve em Santa Catarina</h4>
+          <p>São Joaquim, Urupema e outros municípios serranos costumam registrar episódios de neve no inverno. As temperaturas podem cair abaixo de 0°C, formando geadas e, ocasionalmente, precipitação sólida.</p>
+        </div>
+        <div class="clima-card">
+          <h4>Chuvas e estações</h4>
+          <p>As chuvas são bem distribuídas, com verões mais úmidos e invernos mais secos nas áreas serranas. A amplitude térmica é notável entre planícies e áreas altas.</p>
+        </div>
+      </div>
+      <div style="margin-top:12px">
+        <button id="toggle-snow" style="background:var(--navy-2);color:white;padding:10px 14px;border-radius:8px;border:none;cursor:pointer">Ativar neve (visual)</button>
+      </div>
+    </section>
+
+    <!-- Lendas -->
+    <section id="lendas" class="card">
+      <h3>5. Lendas e mistérios</h3>
+      <p>As lendas sulistas misturam elementos indígenas, europeus e locais — clique em qualquer lenda para sentir a atmosfera sombria.</p>
+      <ul style="margin-top:12px">
+        <li><button class="open-legend" data-legend="lenda-anhant">O Anhant — Espírito do Pampa (RS)</button></li>
+        <li><button class="open-legend" data-legend="lenda-urub">A Noiva de Urubici (SC)</button></li>
+        <li><button class="open-legend" data-legend="lenda-boto">O Boto do Iguaçu (PR)</button></li>
+      </ul>
+    </section>
+
+  </main>
+
+  <footer>
+    <small>Feito para estudo: Região Sul — interativo • Desenvolvido para visualização educacional</small>
+  </footer>
+
+  <!-- Modal / Overlay -->
+  <div id="overlay" class="overlay" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true">
+      <button class="close" id="closeModal">Fechar</button>
+      <h3 id="modalTitle">Lenda</h3>
+      <p id="modalText">Texto</p>
+    </div>
+  </div>
+
+  <script>
+    // Aparência inicial: revelar sections ao rolar
+    const sections = document.querySelectorAll('.card');
+    function revealOnScroll(){
+      const H = window.innerHeight;
+      sections.forEach(s=>{const r = s.getBoundingClientRect(); if(r.top < H - 80) s.classList.add('show');});
+    }
+    window.addEventListener('scroll', revealOnScroll);
+    revealOnScroll();
+
+    // Culinária: abrir modal com contexto histórico ao clicar
+    const culItems = document.querySelectorAll('.cul-item');
+    const overlay = document.getElementById('overlay');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalText = document.getElementById('modalText');
+    const closeModal = document.getElementById('closeModal');
+
+    function openModal(title,htmlText,dark=false){
+      modalTitle.textContent = title;
+      modalText.textContent = htmlText;
+      overlay.classList.add('show');
+      overlay.setAttribute('aria-hidden','false');
+
+      // se for lenda: ambiente sombrio com fantasmas
+      if(dark){
+        createGhosts();
+        document.body.style.filter = 'brightness(.35)';
+      }
+    }
+    function close(){
+      overlay.classList.remove('show');
+      overlay.setAttribute('aria-hidden','true');
+      removeGhosts();
+      document.body.style.filter = '';
+    }
+    closeModal.addEventListener('click', close);
+    overlay.addEventListener('click', (e)=>{ if(e.target===overlay) close(); });
+
+    culItems.forEach(item=>{
+      item.addEventListener('click',()=>{
+        const title = item.dataset.title || 'História';
+        const text = item.dataset.text || '';
+        openModal(title, text, false);
+      });
+    });
+
+    // Lendas — textos com tom mais sombrio
+    const legends = {
+      'lenda-anhant':{
+        title:'O Anhant — Espírito do Pampa',
+        text:'Dizem os antigos gaúchos que, nas noites de neblina das coxilhas, vaga um espírito antigo — o Anhant. Metade homem, metade sombra, o Anhant pune quem profana a terra dos campos. Suas pegadas congelam o chão; quem o vê jura ouvir os ecos de um tema de gaita que nunca cessa. Evite chamar atenção nas noites sem luar.'
+      },
+      'lenda-urub':{
+        title:'A Noiva de Urubici',
+        text:'Na serra, conta-se que uma noiva se perdeu durante uma nevasca e jamais retornou. Agora, em noites de vento, sua figura branca vagueia entre pinhais, procurando pelo véu que se foi. Quem a encontra sente um frio cortante e escuta lamentos que parecem vir da própria pedra. Muitos evitam atravessar velhos caminhos depois do crepúsculo.'
+      },
+      'lenda-boto':{
+        title:'O Boto do Iguaçu',
+        text:'Às margens do Iguaçu, o boto aparece entre as brumas do entardecer. Nem sempre é o ser brincalhão das águas — alguns relatos falam de um boto que surge com olhos humanos, atraindo viajantes para o rio. Os antigos recomendam cautela: honre as margens e jamais provoque o mistério que habita as águas.'
+      }
+    };
+
+    const legendButtons = document.querySelectorAll('.open-legend');
+    legendButtons.forEach(btn=>btn.addEventListener('click',()=>{
+      const id = btn.dataset.legend;
+      if(legends[id]){
+        openModal(legends[id].title,legends[id].text,true);
+      }
+    }));
+
+    // Fantasmas dinâmicos
+    let ghostInterval;
+    function createGhosts(){
+      removeGhosts();
+      const count = 6;
+      for(let i=0;i<count;i++){
+        const g = document.createElement('div');
+        g.className='ghost';
+        document.body.appendChild(g);
+        positionGhost(g,i);
+        const dur = 6 + Math.random()*6;
+        g.style.animation = `floaty ${dur}s ease-in-out infinite`;
+      }
+      // animação adicional: pequenos pontos brilhantes
+      ghostInterval = setInterval(()=>{spawnGlow();},900);
+    }
+    function positionGhost(el,i){
+      const left = 10 + Math.random()*80;
+      const top = 20 + Math.random()*60;
+      el.style.left = left + '%';
+      el.style.top = top + 'px';
+      el.style.opacity = 0.95 - Math.random()*0.4;
+      el.style.transform = `scale(${0.6 + Math.random()*0.9})`;
+    }
+    function removeGhosts(){
+      document.querySelectorAll('.ghost').forEach(n=>n.remove());
+      document.querySelectorAll('.glow').forEach(n=>n.remove());
+      if(ghostInterval) clearInterval(ghostInterval);
+    }
+    function spawnGlow(){
+      const g = document.createElement('div');
+      g.className='glow';
+      g.style.position='fixed';
+      g.style.width='6px';g.style.height='6px';g.style.borderRadius='50%';
+      g.style.left = (10 + Math.random()*80)+'%';
+      g.style.top = (20 + Math.random()*70)+'%';
+      g.style.background = 'rgba(255,255,255,0.85)';
+      g.style.boxShadow='0 0 12px rgba(255,255,255,0.6)';
+      g.style.zIndex=130;g.style.pointerEvents='none';
+      document.body.appendChild(g);
+      setTimeout(()=>g.remove(),1400);
+    }
+
+    // Snow effect (visual) — toggle
+    let snowActive=false;let snowTicker;
+    document.getElementById('toggle-snow').addEventListener('click',()=>{
+      snowActive = !snowActive;
+      if(snowActive){startSnow();document.getElementById('toggle-snow').textContent='Desativar neve'} else{stopSnow();document.getElementById('toggle-snow').textContent='Ativar neve (visual)'}
+    });
+
+    function startSnow(){
+      stopSnow();
+      snowTicker = setInterval(()=>{
+        const s = document.createElement('div');
+        s.className='snowflake';s.textContent='❄';
+        s.style.left = Math.random()*100 + '%';
+        s.style.fontSize = (10+Math.random()*18)+'px';
+        s.style.opacity = 0.85*Math.random()+0.2;
+        document.body.appendChild(s);
+        const d = 4000 + Math.random()*5000;
+        s.animate([
+          {transform: `translateY(-20px) translateX(0px)`, opacity: s.style.opacity},
+          {transform: `translateY(${window.innerHeight+40}px) translateX(${(Math.random()*-200+100)}px)`, opacity: 0.0}
+        ],{duration:d,iterations:1,easing:'linear'}).onfinish = ()=>s.remove();
+      },220);
+    }
+    function stopSnow(){ if(snowTicker) clearInterval(snowTicker); document.querySelectorAll('.snowflake').forEach(e=>e.remove()); }
+
+    // close on escape
+    window.addEventListener('keydown', e=>{ if(e.key==='Escape') close(); });
+
+    // small animation on images and cul-items load
+    document.querySelectorAll('.cul-item').forEach((el,i)=>{ setTimeout(()=>el.classList.add('show'), 180*i); });
+
+  </script>
+</body>
+</html>
